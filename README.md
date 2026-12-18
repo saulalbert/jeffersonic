@@ -1,6 +1,6 @@
 # JefferSonic
 
-Hear what a Jeffersonian transcript encodes. JefferSonic turns a conversation-analysis
+JefferSonic turns a conversation-analysis
 transcript in Jefferson notation into spoken dialogue, placing every pause, latch and
 overlap where the transcript says it falls.
 
@@ -13,9 +13,6 @@ leaves your computer) or with your own ElevenLabs API key:
     pip install fastapi uvicorn python-multipart
     echo "ELEVENLABS_API_KEY=your-key-here" > .env     # optional, for real voices
     python -m jeffersonic.web                          # then open http://127.0.0.1:8000
-
-Only send a transcript to ElevenLabs if it is invented, or if your participants' consent
-covers sending it to a hosted service.
 
 # How it works
 
@@ -124,14 +121,12 @@ Nicky Morgan transcript land within 10 ms of target.
 
 # Step 3: ElevenLabs
 
-    python -m jeffersonic.render tests/data/extract.txt --engine elevenlabs --hosted-ok --out x.wav --timeline x.json
+    python -m jeffersonic.render tests/data/extract.txt --engine elevenlabs --out x.wav --timeline x.json
 
 * `elevenlabs.py`: sends each event on its own to the single-voice
   `with-timestamps` endpoint (never the dialogue endpoint), as raw 24 kHz PCM,
   and turns the returned character times into the engine's `char_times`.
 * The key comes from `ELEVENLABS_API_KEY` or the untracked `.env`.
-* `--hosted-ok` is required: use it only for invented extracts, or where
-  consent covers sending the transcript to a hosted service.
 * Model, voices, seed and the tags sent for breaths, clicks and laughter are in
   the `[elevenlabs]` table of `settings.toml`.
 * Eleven v4 has no speed setting, so the overlap speed change is a local
@@ -152,9 +147,7 @@ Nicky Morgan transcript land within 10 ms of target.
 * "Check transcript" shows the transcript as read, with a count on each line
   of anything the parser could not read. After rendering, the counts include
   what the voice engine could not render yet.
-* Voices: test tones (free, nothing leaves the computer) or ElevenLabs. The
-  page only sends a transcript to ElevenLabs when the box confirming it is
-  invented, or that consent covers it, is ticked; the server checks this too.
+* Voices: test tones (free, nothing leaves the computer) or ElevenLabs.
 * With ElevenLabs chosen, each speaker gets a voice menu (the premade voices
   the free tier allows, listed in `VOICES` in `elevenlabs.py`, or any voice id
   pasted in). "Hear" plays a short invented sentence in that voice, never the

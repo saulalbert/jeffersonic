@@ -42,12 +42,6 @@ def test_paste_parse_render_and_audio():
     assert wav.status_code == 200 and wav.content[:4] == b"RIFF"
 
 
-def test_hosted_engine_needs_consent():
-    d = _check(EXTRACT.read_text("utf-8")).json()
-    r = client.post("/api/render", json={"doc": d["doc"], "engine": "elevenlabs"})
-    assert r.status_code == 400 and "ElevenLabs" in r.json()["detail"]
-
-
 def test_combining_underline_and_docx(tmp_path):
     d = _check("01 A:  I r\u0332e\u0332ally did\n").json()
     assert d["lines"][0]["text"] == "01 A:  I really did"

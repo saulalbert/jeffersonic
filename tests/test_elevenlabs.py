@@ -148,11 +148,6 @@ def test_extract_schedules_with_the_adapter(engine):
     assert e9.start == pytest.approx(e8.abs_time(24), abs=0.01)
 
 
-def test_hosted_engine_needs_confirmation(tmp_path):
-    with pytest.raises(SystemExit):
-        render_file(EXTRACT, tmp_path / "x.wav", engine="elevenlabs")
-
-
 def test_engine_pauses_inside_a_line_are_removed():
     from jeffersonic.elevenlabs import close_gaps
     sr = 8000

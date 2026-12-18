@@ -30,8 +30,6 @@ textarea{width:100%;min-height:200px;font:15px/1.5 "Courier Prime","Courier New"
 .status{font-size:14px;color:var(--mute)}
 fieldset{border:0;padding:0;margin:0;display:grid;gap:6px}
 label{cursor:pointer}
-.consent{margin-left:26px;font-size:14px;display:none}
-.consent.on{display:block}
 .voices{display:none;margin:12px 0 0 26px;gap:8px}
 .voices.on{display:grid}
 .voices .vrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
@@ -74,7 +72,7 @@ summary{cursor:pointer;font-weight:700}
 <body>
 <main>
 <h1>JefferSonic</h1>
-<p class="sub">Hear what a Jeffersonian transcript encodes. Upload or paste a transcript, check what can and cannot be rendered yet, then listen with each line lit up as it is heard.</p>
+<p class="sub">Upload or paste a transcript, check what can and cannot be rendered yet, then listen with each line lit up as it is heard.</p>
 
 <section class="card" id="input">
   <h2>1. Transcript</h2>
@@ -98,7 +96,6 @@ summary{cursor:pointer;font-weight:700}
   <fieldset>
     <label><input type="radio" name="engine" value="fake" checked> Test tones: free, and nothing leaves this computer. Good for checking timing.</label>
     <label><input type="radio" name="engine" value="elevenlabs"> ElevenLabs voices: sends each line's words to ElevenLabs, which uses credits.</label>
-    <label class="consent" id="consentWrap"><input type="checkbox" id="consent"> This transcript is invented, or the participants' consent covers sending it to ElevenLabs.</label>
   </fieldset>
   <div class="voices" id="voices">
     <p class="hint" style="margin:0">Choose a voice for each speaker. <b>Hear</b> plays a short invented sentence, never your transcript (about 40 credits the first time for each voice, then free). Changing a speaker's voice sends all of their lines again.</p>
@@ -285,7 +282,6 @@ $("tx").addEventListener("keydown", e => {
 // ---------- rendering
 const selectedEngine = () => document.querySelector("input[name=engine]:checked").value;
 document.querySelectorAll("input[name=engine]").forEach(r => r.addEventListener("change", () => {
-  $("consentWrap").classList.toggle("on", selectedEngine() !== "fake");
   drawVoices();
 }));
 
@@ -341,14 +337,13 @@ async function doRender(focusLine) {
   if (!doc || busy) return;
   showErr("err2");
   const engine = selectedEngine();
-  if (engine !== "fake" && !$("consent").checked) { showErr("err2", "Tick the box to confirm this transcript may be sent to ElevenLabs."); return; }
   busy = true; $("render").disabled = true;
   if (focusLine != null) document.querySelector(`.line[data-l="${focusLine}"]`)?.classList.add("busy");
   $("status").textContent = engine === "fake" ? "Rendering test tones…"
     : (focusLine != null ? `Asking ElevenLabs for take ${takes[focusLine] || 1} of line ${focusLine}…` : "Rendering with ElevenLabs. New lines take a few seconds each; lines heard before come from the cache…");
   try {
     const r = await api("/api/render", { method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ doc, engine, hosted_ok: $("consent").checked, takes, voices: engine === "fake" ? {} : voices }) });
+      body: JSON.stringify({ doc, engine, takes, voices: engine === "fake" ? {} : voices }) });
     result = r;
     const cost = r.engine === "fake" ? "" : (r.requests ? ` ${r.requests} new request${r.requests === 1 ? "" : "s"} to ElevenLabs, about ${r.credits} credits.` : " Nothing new was sent to ElevenLabs.");
     $("status").textContent = `${r.length.toFixed(1)} s of dialogue, rendered in ${r.seconds} s.${cost}`;

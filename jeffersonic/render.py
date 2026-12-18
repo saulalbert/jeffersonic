@@ -4,9 +4,8 @@
     python -m jeffersonic.render transcript.txt --out d.wav --timeline d.json --stems
 
 Engines: ``fake`` (tones of known length, no API key) and ``elevenlabs``.
-ElevenLabs is a hosted service, so ``--engine elevenlabs`` also needs
-``--hosted-ok``: only use it for invented extracts, or where participants'
-consent covers sending the transcript to a hosted engine. ``--timeline`` writes when every event starts and ends, how far each
+``--engine elevenlabs`` needs an ElevenLabs API key (``ELEVENLABS_API_KEY`` or
+``.env``). ``--timeline`` writes when every event starts and ends, how far each
 overlap's ends were from meeting, and any warnings.
 """
 
@@ -28,12 +27,9 @@ ENGINES = {"fake": lambda settings: FakeEngine(),
 HOSTED = {"elevenlabs"}
 
 
-def render_parsed(parsed: dict, settings: dict, engine: str = "fake", hosted_ok: bool = False,
+def render_parsed(parsed: dict, settings: dict, engine: str = "fake",
                   takes: dict | None = None, voices: dict | None = None):
     """Schedule and mix parser output. Returns (schedule, timeline dict, tracks, (left, right))."""
-    if engine in HOSTED and not hosted_ok:
-        raise SystemExit(f"{engine} is a hosted engine: pass --hosted-ok to confirm the transcript "
-                         "is invented, or that consent covers sending it there")
     eng = ENGINES[engine](settings)
     if takes and hasattr(eng, "takes"):
         eng.takes.update({int(k): int(v) for k, v in takes.items()})
@@ -52,14 +48,10 @@ def render_parsed(parsed: dict, settings: dict, engine: str = "fake", hosted_ok:
     return sch, d, trs, stereo
 
 
-def render_file(transcript, out, settings=None, engine="fake", timeline=None, stems=False,
-                hosted_ok=False):
+def render_file(transcript, out, settings=None, engine="fake", timeline=None, stems=False):
     settings = settings or load_settings()
-    if engine in HOSTED and not hosted_ok:
-        raise SystemExit(f"{engine} is a hosted engine: pass --hosted-ok to confirm the transcript "
-                         "is invented, or that consent covers sending it there")
     parsed = parse_file(transcript, settings).to_dict()
-    sch, d, trs, (left, right) = render_parsed(parsed, settings, engine, hosted_ok)
+    sch, d, trs, (left, right) = render_parsed(parsed, settings, engine)
     write_wav(out, [left, right], sch.sample_rate)
     if stems:
         base = Path(out)
@@ -80,13 +72,11 @@ def main(argv=None) -> int:
     ap.add_argument("--stems", action="store_true", help="also write one WAV per speaker")
     ap.add_argument("--engine", default="fake", choices=sorted(ENGINES))
     ap.add_argument("--settings", help="a settings.toml to use instead of the default")
-    ap.add_argument("--hosted-ok", action="store_true",
-                    help="confirm the transcript may be sent to a hosted engine (invented, or consent covers it)")
+    ap.add_argument("--hosted-ok", action="store_true", help=argparse.SUPPRESS)  # no longer needed; kept so old commands work
     a = ap.parse_args(argv)
     settings = load_settings(a.settings) if a.settings else None
     try:
-        sch, d = render_file(a.transcript, a.out, settings, a.engine, a.timeline, a.stems,
-                             a.hosted_ok)
+        sch, d = render_file(a.transcript, a.out, settings, a.engine, a.timeline, a.stems)
     except EngineError as e:
         print(e, file=sys.stderr)
         return 1

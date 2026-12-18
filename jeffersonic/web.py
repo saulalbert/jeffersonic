@@ -9,9 +9,8 @@ render, and plays the rendered dialogue with each line highlighted as it is
 heard. Any line can be given a new take: only that line is sent to the voice
 engine again, and the whole dialogue is re-timed around it.
 
-ElevenLabs is a hosted service, so the page only uses it when the person ticks
-a box saying the transcript is invented or that consent covers sending it.
-Test tones never leave the computer.
+Test tones never leave the computer; ElevenLabs voices send each line's words
+to ElevenLabs.
 
 ``settings.toml`` is read again for every request, so edits to it apply on the
 next render without restarting the server.
@@ -176,7 +175,6 @@ async def transcript(file: UploadFile | None = File(None), text: str = Form(""))
 class RenderRequest(BaseModel):
     doc: str
     engine: str = "fake"
-    hosted_ok: bool = False
     takes: dict[int, int] = {}
     voices: dict[str, str] = {}
 
@@ -189,9 +187,6 @@ def render(req: RenderRequest):
                                  "Check the transcript again, then render.")
     if req.engine not in ENGINES:
         raise HTTPException(400, f"Unknown engine {req.engine!r}.")
-    if req.engine in HOSTED and not req.hosted_ok:
-        raise HTTPException(400, "Tick the box to confirm this transcript may be sent to "
-                                 "ElevenLabs (it is invented, or consent covers it).")
     bad = [sp for sp, v in req.voices.items() if v and not valid_voice_id(v)]
     if bad:
         raise HTTPException(400, f"The voice for {bad[0]} is not an ElevenLabs voice id.")
@@ -199,7 +194,7 @@ def render(req: RenderRequest):
     parsed = parse_lines(d["lines"], settings, d["tab_width"]).to_dict()
     started = time.monotonic()
     try:
-        sch, tl, _, (left, right) = render_parsed(parsed, settings, req.engine, req.hosted_ok,
+        sch, tl, _, (left, right) = render_parsed(parsed, settings, req.engine,
                                                   req.takes, req.voices)
     except EngineError as e:
         raise HTTPException(502, str(e))
