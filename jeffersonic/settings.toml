@@ -1,0 +1,44 @@
+# JefferSonic settings. Edit freely: every value here is an analytic decision,
+# not a fact about the notation.
+
+[timing]
+# (.) micropause, in seconds. The convention is "under 0.2 s".
+micropause = 0.1
+# Gap between turns on separate lines when no pause or latch is marked.
+line_gap = 0.2
+# Gap between two stretches of the same speaker's turn that the parser has had
+# to split (for example at an in-breath) when nothing is marked between them.
+within_turn_gap = 0.0
+# Gap for latching (=).
+latch_gap = 0.0
+
+[overlap]
+# Used by the scheduler (step 2): the most the second speaker's clip may be
+# sped up or slowed down so that both closing brackets meet.
+max_speed_change = 0.15
+
+[elevenlabs]
+# Used by --engine elevenlabs (step 3). See jeffersonic/elevenlabs.py.
+model = "eleven_v4"
+# One voice per speaker, in the order speakers first talk. Premade British
+# voices: Alice (female), George (male).
+voices = ["Xb7hH8MSUJpSbSDYk0k2", "JBFqnCBsd6RMkjVDRZzb"]
+# Change the seed to hear a different take of every line.
+seed = 1
+stability = 0.5
+similarity_boost = 0.75
+# The app makes every pause, so a silence the engine puts inside a line is cut
+# down to this many seconds (0 leaves them alone).
+max_internal_gap = 0.06
+
+# Name a voice for a particular speaker, e.g.  A = "JBFqnCBsd6RMkjVDRZzb"
+[elevenlabs.speakers]
+
+# What is sent for events with no words. Eleven v4 reads bracketed tags (the
+# vendor says they are not always followed) but refuses a tag on its own, so
+# each has a little text after it.
+[elevenlabs.tags]
+inbreath = "[inhales] ..."
+outbreath = "[exhales] ..."
+laughter = "[laughs] ha ha"
+click = "[tsk] tch"

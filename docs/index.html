@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JefferSonic demo</title>
+<meta name="claude:search" content="A listening demo of JefferSonic, a tool that turns a Jeffersonian conversation-analysis transcript into spoken dialogue with the pauses, latching and overlaps the transcript records. Play a recorded telephone call while each transcript line lights up, download the code and an example transcript, and follow instructions to run it on your own computer with your own voice-engine key.">
+<link rel="preconnect" href="https://fonts.gstatic.com">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;700;800&family=Courier+Prime:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--panel:light-dark(#fff,#211e1b);--ink:light-dark(#141210,#eeeae4);--mute:light-dark(#6b655e,#a39c93);--rule:light-dark(#cfcac3,#3a3530);--hi:light-dark(#fff3c4,#3b3318);--lane:light-dark(#f2f0ec,#1b1916);--mar:#d1503a;--don:#3a6fb3;--acc:light-dark(#9a5b00,#f0b45a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+main{max-width:1040px;margin:0 auto;padding:32px 16px 72px}
+h1{font-size:clamp(36px,6vw,52px);line-height:1.05;margin:0 0 8px;font-weight:800}
+h2{font-size:22px;line-height:1.2;margin:0 0 10px}
+h3{font-size:17px;margin:0 0 4px}
+p{margin:0 0 12px;max-width:68ch}
+.sub{font-size:18px;color:var(--mute);margin-bottom:6px}
+.note{font-size:14px;color:var(--mute)}
+section{background:var(--panel);border:1px solid var(--rule);padding:clamp(16px,3vw,28px);margin-top:20px}
+a{color:inherit}
+button{font:700 15px "Schibsted Grotesk",sans-serif;min-height:44px;padding:0 18px;border:0;background:var(--ink);color:var(--bg);cursor:pointer}
+button.ghost{background:transparent;color:var(--ink);border:1px solid var(--rule);min-height:36px;padding:0 10px;font-size:14px}
+button:focus-visible,.line:focus-visible,.lanes:focus-visible,a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.bar{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.clock{font:700 18px "Courier Prime",monospace}
+.lanes{position:relative;display:grid;gap:5px;cursor:pointer}
+.lane{position:relative;height:28px;background:var(--lane)}
+.lane b{position:absolute;left:6px;top:4px;font-size:13px;z-index:1;pointer-events:none;text-shadow:0 0 3px var(--lane),0 0 3px var(--lane)}
+.blk{position:absolute;top:4px;bottom:4px;opacity:.88}
+.head{position:absolute;top:0;bottom:0;width:2px;background:var(--ink);left:0;pointer-events:none}
+.ticks{display:flex;justify-content:space-between;font-size:13px;color:var(--mute);margin-top:4px}
+.tx{border:1px solid var(--rule);margin-top:18px;overflow-x:auto}
+.line{width:max-content;min-width:100%;display:flex;gap:10px;align-items:baseline;padding:3px 10px;border-bottom:1px solid var(--rule);cursor:pointer;border-left:4px solid transparent}
+.line:last-child{border-bottom:0}
+.line pre{margin:0;font:16px/1.55 "Courier Prime","Courier New",monospace;white-space:pre}
+.line.on{background:var(--hi)}
+.line.Mar{border-left-color:color-mix(in srgb,var(--mar) 55%,transparent)}
+.line.Don{border-left-color:color-mix(in srgb,var(--don) 55%,transparent)}
+.line.off{cursor:default;color:var(--mute)}
+.line .why{font-size:13px;color:var(--mute);font-style:italic;white-space:nowrap}
+.listen{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:12px;margin-top:8px}
+.listen div{border-top:3px solid var(--ink);padding-top:8px}
+.listen p{font-size:15px;margin:4px 0 8px}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:12px;counter-reset:s;margin-top:8px}
+.steps div{background:var(--lane);padding:12px 14px}
+.steps p{font-size:15px;margin:0}
+h3+ol,h3+ul{margin-top:4px}
+#run h3{margin-top:22px}
+.run{padding-left:22px;margin:6px 0 10px;max-width:75ch}
+.run li{margin-bottom:8px}
+ul.dl{padding-left:20px;margin:6px 0}
+ul.dl li{margin-bottom:6px}
+ul.dl a{font-weight:700}
+pre.code{font:14px/1.5 "Courier Prime","Courier New",monospace;background:var(--lane);padding:10px 12px;margin:6px 0 0;overflow-x:auto}
+code{font-family:"Courier Prime","Courier New",monospace;overflow-wrap:anywhere}
+.key{border-left:4px solid var(--acc);padding:4px 0 4px 14px;margin:14px 0}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<main>
+<h1>JefferSonic</h1>
+<p class="sub">Hear what a Jeffersonian transcript encodes. JefferSonic reads a transcript written in Jefferson notation and turns it into spoken dialogue, placing every pause, latch and overlap where the transcript says it falls.</p>
+<p class="note">This page is a recorded demonstration: one transcript, rendered once with the app and saved. Nothing on this page sends anything anywhere.</p>
+
+<section id="demo">
+<h2>Listen: "Stalled"</h2>
+<p class="note">Exercise 1, a short telephone call between Mar and Don. Play it, or click any line to hear from there. Voices from ElevenLabs (Sarah for Mar, Roger for Don); all timing comes from the notation.</p>
+<div class="bar">
+<button id="play" type="button">Play</button>
+<span class="clock" id="clock">0.0 s</span>
+<audio id="au" src="stalled.mp3" preload="auto"></audio>
+</div>
+<div class="lanes" id="lanes" tabindex="0" aria-label="Who is speaking when. Click to jump."><div class="head" id="head"></div></div>
+<div class="ticks" id="ticks"></div>
+<div class="tx" id="tx"></div>
+</section>
+
+<section id="listen">
+<h2>What to listen for</h2>
+<p>The point of the exercise is timing. Each of these is set by a symbol in the transcript, not by the voice engine, which only ever says one stretch of talk at a time.</p>
+<div class="listen" id="cues"></div>
+<p class="note" style="margin-top:14px">Delivery marks (stress, stretched sounds such as <code>Bye:.</code>, creaky <code>#Don#</code>, laughter inside <code>min(h)utes</code>) are read and listed by the app, but not yet voiced. That is the next stage of the work.</p>
+</section>
+
+<section id="how">
+<h2>How it works</h2>
+<div class="steps">
+<div><h3>Read</h3><p>The parser turns each line into events: talk, pauses, breaths, laughter, with delivery marks and timing rules.</p></div>
+<div><h3>Voice</h3><p>Each stretch of talk is sent to the voice engine on its own, and silence is trimmed from both ends.</p></div>
+<div><h3>Place</h3><p>A scheduler puts every clip on a timeline: <code>(0.4)</code> is 0.4 s of silence, <code>=</code> is none, <code>[</code> starts the next speaker mid-word.</p></div>
+<div><h3>Mix</h3><p>One track per speaker, spread across the stereo field, so overlapping talk can be heard apart.</p></div>
+</div>
+</section>
+
+<section id="run">
+<h2>Try it with your own transcripts</h2>
+<p>There is no public version. Every render spends ElevenLabs credits and sends the transcript's words to a hosted service, so the app runs on your own computer, with your own ElevenLabs API key. You can check the timing with test tones first, which needs no key and keeps everything on your computer.</p>
+
+<h3>Downloads</h3>
+<ul class="dl">
+<li><a id="dl-code" href="jeffersonic-code.zip">JefferSonic code</a> <span class="note">zip: the app, its settings file, tests and a README. Or see it <a href="https://github.com/saulalbert/jeffersonic">on GitHub</a>.</span></li>
+<li><a href="stalled-transcript.docx">The "Stalled" transcript</a> <span class="note">Word: a model of the layout the app reads</span> (or as <a href="stalled-transcript.txt">plain text</a>)</li>
+<li><a href="stalled.mp3">The recording above</a> <span class="note">mp3, 36 s</span></li>
+</ul>
+
+<h3>Set it up</h3>
+<ol class="run">
+<li>Install <a href="https://www.python.org/downloads/">Python</a> 3.11 or later, and unzip the code.</li>
+<li>In a terminal, go into the unzipped <code>jeffersonic-main</code> folder and install the three things the web page needs:
+<pre class="code">pip install fastapi uvicorn python-multipart</pre></li>
+<li>Start the app, then open <code>http://127.0.0.1:8000</code> in your browser. It runs on your computer only.
+<pre class="code">python -m jeffersonic.web</pre></li>
+<li>Check it works: click <b>Use the test extract</b>, choose <b>Test tones</b> and click <b>Render</b>. You will hear beeps of the right lengths, in the right places.</li>
+</ol>
+
+<h3>Add your ElevenLabs key</h3>
+<ol class="run">
+<li>Make an account at <a href="https://elevenlabs.io">elevenlabs.io</a> (the free tier works) and create an API key with text-to-speech access.</li>
+<li>Make a file called <code>.env</code> in the <code>jeffersonic-main</code> folder, containing one line, then restart the app:
+<pre class="code">ELEVENLABS_API_KEY=your-key-here</pre></li>
+<li>A render costs about one credit per character of talk; Stalled took a few hundred. Each clip is cached, so playing or re-timing it again is free, and only lines you change, or ask a new take of, cost more.</li>
+</ol>
+
+<h3>Prepare a transcript</h3>
+<ul class="run">
+<li>Word (.docx), RTF or plain text. Old .doc files need saving as .docx first.</li>
+<li>Number every line. Only numbered lines are read, and the numbers are never spoken. Anything above line 1 is treated as a title.</li>
+<li>Label each turn with a short name and a colon, as in <code>Mar:</code>. Unlabelled lines carry on the last speaker's turn.</li>
+<li>Lay overlaps out in a fixed-width font such as Courier New, so the brackets on the two lines sit in the same column.</li>
+<li><code>((double brackets))</code> are descriptions and are never read out. Underlining is kept from Word and RTF.</li>
+</ul>
+
+<h3>Render it</h3>
+<ol class="run">
+<li>Upload or paste the transcript and click <b>Check transcript</b>. Every line is shown as read, with a count beside anything that cannot be rendered yet. Nothing is dropped without a note.</li>
+<li>Choose <b>ElevenLabs voices</b>, pick a voice for each speaker (<b>Hear</b> plays a short invented sentence, never your transcript) and click <b>Render</b>.</li>
+<li>Use <b>New take</b> on any line to hear it said differently; the timing around it is worked out afresh. <b>Download WAV</b> saves the mix.</li>
+<li>Pause lengths, the micropause, the default gap between turns and the other symbol settings are in <code>jeffersonic/settings.toml</code>, shown at the foot of the page. Edit it and render again.</li>
+</ol>
+<p class="key">Only send a transcript to ElevenLabs if it is invented, or if your participants' consent covers sending it to a hosted service. The app asks you to confirm this before it sends anything.</p>
+</section>
+</main>
+
+<script>
+{
+const D = {"lines":[{"n":1,"t":"01           ((phone rings - once, possibly more than once))","sp":"","kind":"comment","ts":null},{"n":2,"t":"02  Mar:     Hello?","sp":"Mar","kind":"talk","ts":[0,0.48]},{"n":3,"t":"03  Don:     'lo Marcia,=","sp":"Don","kind":"talk","ts":[0.68,1.53]},{"n":4,"t":"04  Mar:     Yea[h       ]","sp":"Mar","kind":"talk","ts":[1.54,2.04]},{"n":5,"t":"05  Don:       =[('t's) D]onny.","sp":"Don","kind":"talk","ts":[1.95,2.55]},{"n":6,"t":"06  Mar:     Hi Donny.","sp":"Mar","kind":"talk","ts":[2.79,3.48]},{"n":7,"t":"07  Don:     Guess what. hh","sp":"Don","kind":"talk","ts":[3.69,5.02]},{"n":8,"t":"08  Mar:     What.","sp":"Mar","kind":"talk","ts":[5.44,5.89]},{"n":9,"t":"09  Don:     .hh My car is stalled.","sp":"Don","kind":"talk","ts":[6.2,8.16]},{"n":10,"t":"10           (0.2)","sp":"","kind":"pause","ts":[8.16,8.39]},{"n":11,"t":"11           'n I'm up here in the Glen","sp":"Don","kind":"talk","ts":[8.39,9.88]},{"n":12,"t":"12  Mar:     Oh.","sp":"Mar","kind":"talk","ts":[10.09,10.64]},{"n":13,"t":"13           (0.4)","sp":"","kind":"pause","ts":[10.64,11.17]},{"n":14,"t":"14  Don:     .hhh","sp":"Don","kind":"talk","ts":[11.17,11.78]},{"n":15,"t":"15  Don:     And .hh","sp":"Don","kind":"talk","ts":[12.07,13.26]},{"n":16,"t":"16           (0.2)","sp":"","kind":"pause","ts":[13.26,13.54]},{"n":17,"t":"17  Don:     I don' know if it's possible, but (0.2) see","sp":"Don","kind":"talk","ts":[13.54,16.3]},{"n":18,"t":"18            I have to open up the bank. hh","sp":"Don","kind":"talk","ts":[16.3,18.92]},{"n":19,"t":"19           (0.2)","sp":"","kind":"pause","ts":[18.92,19.31]},{"n":20,"t":"20  Don:     at uh (.) in Brentwood? hh=","sp":"Don","kind":"talk","ts":[19.31,21.95]},{"n":21,"t":"21  Mar:     Yeah- en I know you wan- (.) en I wou (.) en I","sp":"Mar","kind":"talk","ts":[22.04,25.85]},{"n":22,"t":"22           would, but- except I've gotta leave in about five","sp":"Mar","kind":"talk","ts":[25.85,28.9]},{"n":23,"t":"23           min(h)utes. [(hheh)]","sp":"Mar","kind":"talk","ts":[28.9,29.86]},{"n":24,"t":"24  Don:                 [Okay t]hen I gotta call somebody else. right","sp":"Don","kind":"talk","ts":[29.59,32.2]},{"n":25,"t":"25           away.","sp":"Don","kind":"talk","ts":[32.2,32.66]},{"n":26,"t":"26           (.)","sp":"","kind":"pause","ts":[32.66,32.76]},{"n":27,"t":"27  Don:     Okay?=","sp":"Don","kind":"talk","ts":[32.76,33.25]},{"n":28,"t":"28  Mar:     =Okay [#Don# ]","sp":"Mar","kind":"talk","ts":[33.22,34.21]},{"n":29,"t":"29  Don:           [Thanks] a lot.=Bye-.","sp":"Don","kind":"talk","ts":[33.8,35.19]},{"n":30,"t":"30  Mar:     Bye:.","sp":"Mar","kind":"talk","ts":[35.4,35.98]}],"blocks":{"Mar":[[0.01,0.47],[1.55,2.01],[2.79,3.47],[5.44,5.71],[5.78,5.88],[10.09,10.62],[22.05,22.64],[22.83,24.33],[24.48,24.79],[24.87,25.44],[25.64,26.94],[27.01,27.2],[27.29,27.77],[27.82,29.5],[29.55,29.7],[29.77,29.86],[33.22,33.34],[33.38,33.74],[33.79,34.2],[35.4,35.96]],"Don":[[0.68,1.51],[1.95,2.54],[3.69,4.36],[4.41,5.02],[6.22,6.77],[6.9,8.14],[8.39,8.57],[8.63,9.86],[11.19,11.74],[12.07,12.57],[12.66,13.22],[13.55,14.46],[14.52,15.34],[15.5,15.74],[16.1,17.59],[17.66,18.22],[18.28,18.87],[19.31,19.53],[19.63,20.24],[20.39,21.83],[29.62,29.68],[29.73,32.66],[32.76,33.3],[33.8,35.18]]}};
+const CODE_URL = "https://github.com/saulalbert/jeffersonic/archive/refs/heads/main.zip";   // optional: a link to the code elsewhere (e.g. a GitHub repository) replaces the zip link
+const DUR = 36.0;
+const CUES = [
+  {n:13, h:"A timed pause", p:"(0.4) after Mar's \"Oh.\" is 0.4 s of silence before Don's in-breath."},
+  {n:27, h:"Latching", p:"Don's \"Okay?=\" runs straight into Mar's \"=Okay\" with no gap at all."},
+  {n:4,  h:"Overlap onset", p:"Don's \"('t's) Donny\" starts as Mar reaches the bracket in \"Yea[h\"."},
+  {n:23, h:"Overlap at the end of a turn", p:"Don's \"Okay then\" comes in on Mar's laugh particle \"(hheh)\"."},
+  {n:21, h:"Micropauses and cut-offs", p:"\"wan- (.) en I wou (.) en I\": restarts separated by pauses under 0.2 s."},
+  {n:28, h:"Closing overlap", p:"\"Thanks\" overlaps \"Don\", then \"a lot.=Bye-.\" is latched."}
+];
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
+const au = $("au"), tx = $("tx"), lanes = $("lanes"), head = $("head");
+
+if (CODE_URL) $("dl-code").href = CODE_URL;
+
+tx.innerHTML = D.lines.map(l => {
+  const cls = l.ts ? (l.sp || "") : "off";
+  const why = l.ts ? "" : '<span class="why">description, not read out</span>';
+  return '<div class="line ' + cls + '" data-n="' + l.n + '"' + (l.ts ? ' tabindex="0" role="button" aria-label="Play from line ' + l.n + '"' : "") + '><pre>' + esc(l.t) + '</pre>' + why + '</div>';
+}).join("");
+const rows = [...tx.children];
+
+["Mar","Don"].forEach(sp => {
+  const lane = document.createElement("div");
+  lane.className = "lane";
+  lane.innerHTML = '<b>' + sp + '</b>' + D.blocks[sp].map(([a,b]) =>
+    '<span class="blk" style="left:' + (a/DUR*100) + '%;width:' + ((b-a)/DUR*100) + '%;background:var(--' + sp.toLowerCase() + ')"></span>').join("");
+  lanes.insertBefore(lane, head);
+});
+$("ticks").innerHTML = [0,5,10,15,20,25,30,35].map(t => '<span>' + t + ' s</span>').join("");
+
+$("cues").innerHTML = CUES.map(c => '<div><h3>' + esc(c.h) + '</h3><p>' + esc(c.p) + '</p><button class="ghost" type="button" data-n="' + c.n + '">Hear line ' + c.n + '</button></div>').join("");
+
+const byN = n => D.lines.find(l => l.n === n);
+let raf = 0;
+function draw() {
+  const t = au.currentTime || 0;
+  $("clock").textContent = t.toFixed(1) + " s";
+  head.style.left = Math.min(100, t / DUR * 100) + "%";
+  rows.forEach((r, i) => {
+    const ts = D.lines[i].ts;
+    r.classList.toggle("on", !!ts && t >= ts[0] - 0.02 && t <= ts[1] + 0.05 && (t > 0 || !au.paused));
+  });
+  if (!au.paused) raf = requestAnimationFrame(draw);
+}
+function play(from) {
+  if (from != null) au.currentTime = Math.max(0, from - 0.15);
+  const p = au.play();
+  if (p && p.catch) p.catch(() => {});
+}
+au.addEventListener("play", () => { $("play").textContent = "Pause"; cancelAnimationFrame(raf); raf = requestAnimationFrame(draw); });
+au.addEventListener("pause", () => { $("play").textContent = "Play"; draw(); });
+au.addEventListener("ended", () => { $("play").textContent = "Play again"; draw(); });
+au.addEventListener("seeked", draw);
+$("play").addEventListener("click", () => au.paused ? play() : au.pause());
+function fromLine(n) { const l = byN(n); if (l && l.ts) play(l.ts[0]); }
+tx.addEventListener("click", e => { const r = e.target.closest(".line"); if (r) fromLine(+r.dataset.n); });
+tx.addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && e.target.classList.contains("line")) { e.preventDefault(); fromLine(+e.target.dataset.n); } });
+$("cues").addEventListener("click", e => { const b = e.target.closest("button"); if (b) { fromLine(+b.dataset.n); $("demo").scrollIntoView({behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"}); } });
+lanes.addEventListener("click", e => { const r = lanes.getBoundingClientRect(); play((e.clientX - r.left) / r.width * DUR); });
+lanes.addEventListener("keydown", e => {
+  if (e.key === "ArrowRight") { au.currentTime = Math.min(DUR, au.currentTime + 2); e.preventDefault(); }
+  if (e.key === "ArrowLeft") { au.currentTime = Math.max(0, au.currentTime - 2); e.preventDefault(); }
+  if (e.key === " ") { e.preventDefault(); au.paused ? play() : au.pause(); }
+});
+draw();
+}
+</script>
+</body>
+</html>

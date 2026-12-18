@@ -1,0 +1,19 @@
+[project]
+name = "jeffersonic"
+version = "0.1.0"
+description = "JefferSonic: turn Jeffersonian transcripts into timed dialogue audio"
+requires-python = ">=3.11"
+dependencies = []
+
+[project.optional-dependencies]
+test = ["pytest", "httpx"]
+web = ["fastapi", "uvicorn", "python-multipart"]
+
+[project.scripts]
+jeffersonic = "jeffersonic.cli:main"
+
+[tool.setuptools]
+packages = ["jeffersonic"]
+
+[tool.setuptools.package-data]
+jeffersonic = ["settings.toml", "static/*.html"]

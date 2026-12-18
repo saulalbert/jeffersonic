@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JefferSonic</title>
+<link rel="preconnect" href="https://fonts.gstatic.com">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;700&family=Courier+Prime:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--panel:light-dark(#fff,#211e1b);--ink:light-dark(#141210,#eeeae4);--mute:light-dark(#6b655e,#9d968d);--rule:light-dark(#cfcac3,#3a3530);--hi:light-dark(#fff3c4,#3b3318);--warn:light-dark(#9a5b00,#f0b45a);--warnbg:light-dark(#fff6e5,#2c2416);--err:light-dark(#b3261e,#ff8a80);--lane:light-dark(#f2f0ec,#1b1916)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Schibsted Grotesk",system-ui,sans-serif}
+main{max-width:1040px;margin:0 auto;padding:28px 16px 64px}
+h1{font-size:clamp(30px,5vw,46px);line-height:1.05;margin:0 0 6px}
+h2{font-size:20px;margin:0 0 10px}
+p.sub{margin:0 0 22px;color:var(--mute);max-width:65ch}
+section.card{background:var(--panel);border:1px solid var(--rule);padding:16px;margin-top:18px}
+.row-flex{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+button,.btn{font:700 15px "Schibsted Grotesk",sans-serif;min-height:40px;padding:0 16px;border:0;background:var(--ink);color:var(--bg);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
+button.ghost,.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--rule)}
+button:disabled{opacity:.4;cursor:not-allowed}
+button:focus-visible,.line:focus-visible,a:focus-visible{outline:3px solid var(--warn);outline-offset:2px}
+textarea{width:100%;min-height:200px;font:15px/1.5 "Courier Prime","Courier New",monospace;padding:10px;border:1px solid var(--rule);background:var(--bg);color:var(--ink);tab-size:8;white-space:pre;overflow-x:auto}
+.drop{border:2px dashed var(--rule);padding:14px;text-align:center;color:var(--mute)}
+.drop.over{border-color:var(--ink);color:var(--ink)}
+.or{color:var(--mute);margin:10px 0 6px;font-size:14px}
+.hint{font-size:14px;color:var(--mute);max-width:75ch}
+.error{border-left:4px solid var(--err);padding:8px 12px;color:var(--err);margin-top:12px;display:none}
+.error.on{display:block}
+.status{font-size:14px;color:var(--mute)}
+fieldset{border:0;padding:0;margin:0;display:grid;gap:6px}
+label{cursor:pointer}
+.consent{margin-left:26px;font-size:14px;display:none}
+.consent.on{display:block}
+.voices{display:none;margin:12px 0 0 26px;gap:8px}
+.voices.on{display:grid}
+.voices .vrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.voices .who{min-width:9ch;font-weight:700}
+.voices select,.voices input{font:15px "Schibsted Grotesk",sans-serif;min-height:36px;padding:0 6px;border:1px solid var(--rule);background:var(--bg);color:var(--ink)}
+.voices input{width:24ch}
+.voices button{min-height:36px;padding:0 12px}
+.voices .same{color:var(--warn);font-size:13.5px}
+/* player */
+.player{display:none}.player.on{display:grid;gap:12px}
+.clock{font:700 18px "Courier Prime",monospace}
+.lanes{position:relative;display:grid;gap:5px;cursor:pointer;padding-top:2px}
+.lane{position:relative;height:24px;background:var(--lane)}
+.lane .lbl{position:absolute;left:0;top:0;bottom:0;padding:2px 6px;font-size:13px;font-weight:700;color:var(--ink);text-shadow:0 0 3px var(--lane),0 0 3px var(--lane);z-index:1;pointer-events:none}
+.blk{position:absolute;top:3px;bottom:3px;opacity:.85}
+.blk.breath,.blk.click,.blk.laughter{opacity:.35}
+.head{position:absolute;top:0;bottom:0;width:2px;background:var(--ink);left:0;pointer-events:none}
+.ticks{display:flex;justify-content:space-between;font-size:13px;color:var(--mute)}
+/* transcript */
+.summary{margin:0 0 10px}
+.summary.ok{color:var(--mute)}
+.tx{border:1px solid var(--rule)}
+.line{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:4px 10px;border-bottom:1px solid var(--rule);align-items:start}
+.line:last-child{border-bottom:0}
+.line .t{font:16px/1.5 "Courier Prime","Courier New",monospace;white-space:pre;overflow-x:auto;cursor:pointer;padding:2px 0}
+.line.on{background:var(--hi)}
+.line .take{display:flex;gap:4px;align-items:center;font-size:13px;color:var(--mute);white-space:nowrap}
+.line .take button{min-height:30px;padding:0 9px;font-size:13px}
+.line .w{grid-column:1/-1;background:var(--warnbg);color:var(--warn);font-size:13.5px;padding:4px 8px;margin:0 0 4px;display:none}
+.line.show-w .w{display:block}
+.badge{font-size:12px;font-weight:700;color:var(--warn);border:1px solid var(--warn);padding:0 6px;cursor:pointer;background:transparent;min-height:24px}
+.line.busy{opacity:.55}
+.line.unread .t{color:var(--mute);cursor:default}
+.line.unread .why{font-size:12.5px;color:var(--mute);font-style:italic;white-space:nowrap}
+ul.loose{margin:6px 0 0;padding-left:20px;font-size:14px}
+pre.settings{font:13px/1.45 "Courier Prime","Courier New",monospace;background:var(--bg);padding:10px;overflow:auto;max-height:420px}
+summary{cursor:pointer;font-weight:700}
+</style>
+</head>
+<body>
+<main>
+<h1>JefferSonic</h1>
+<p class="sub">Hear what a Jeffersonian transcript encodes. Upload or paste a transcript, check what can and cannot be rendered yet, then listen with each line lit up as it is heard.</p>
+
+<section class="card" id="input">
+  <h2>1. Transcript</h2>
+  <div class="drop" id="drop">
+    <label class="btn ghost" for="file">Choose a Word or RTF file</label>
+    <input type="file" id="file" accept=".docx,.rtf,.txt" hidden>
+    <span id="fname">&nbsp;or drop it here</span>
+  </div>
+  <p class="or">or paste it below. Underlining pasted from Word or a web page is kept.</p>
+  <textarea id="paste" spellcheck="false" placeholder="01 A:  So did you (.) did you ring them?&#10;02     (0.7)&#10;03 B:  We:ll I ↑tried to.="></textarea>
+  <div class="row-flex" style="margin-top:10px">
+    <button id="check">Check transcript</button>
+    <button class="ghost" id="sample">Use the test extract</button>
+  </div>
+  <p class="hint">Word (.docx) and RTF keep their underlining. Lay overlaps out in a fixed-width font such as Courier New so the brackets line up. In plain text, a combining low line (U+0332) after a character underlines it.</p>
+  <div class="error" id="err1" role="alert"></div>
+</section>
+
+<section class="card" id="renderCard" hidden>
+  <h2>2. Voices</h2>
+  <fieldset>
+    <label><input type="radio" name="engine" value="fake" checked> Test tones: free, and nothing leaves this computer. Good for checking timing.</label>
+    <label><input type="radio" name="engine" value="elevenlabs"> ElevenLabs voices: sends each line's words to ElevenLabs, which uses credits.</label>
+    <label class="consent" id="consentWrap"><input type="checkbox" id="consent"> This transcript is invented, or the participants' consent covers sending it to ElevenLabs.</label>
+  </fieldset>
+  <div class="voices" id="voices">
+    <p class="hint" style="margin:0">Choose a voice for each speaker. <b>Hear</b> plays a short invented sentence, never your transcript (about 40 credits the first time for each voice, then free). Changing a speaker's voice sends all of their lines again.</p>
+    <div id="voiceRows"></div>
+  </div>
+  <div class="row-flex" style="margin-top:12px">
+    <button id="render">Render</button>
+    <span class="status" id="status" aria-live="polite"></span>
+  </div>
+  <div class="error" id="err2" role="alert"></div>
+  <div class="player" id="player" style="margin-top:14px">
+    <div class="row-flex">
+      <button id="play">Play</button>
+      <span class="clock" id="clock">0.0 s</span>
+      <a class="btn ghost" id="dl" download="jeffersonic.wav">Download WAV</a>
+    </div>
+    <div class="lanes" id="lanes"><div class="head" id="head"></div></div>
+    <div class="ticks" id="ticks"></div>
+    <audio id="au" preload="auto"></audio>
+  </div>
+</section>
+
+<section class="card" id="txCard" hidden>
+  <h2>3. Transcript as read</h2>
+  <p class="summary" id="summary"></p>
+  <p class="hint" id="takeHint" hidden>Use <b>New take</b> on any line to hear it said differently. Only that line is sent again; the rest comes from the cache, and the timing around it is worked out afresh. The arrows step back through earlier takes at no cost.</p>
+  <div class="tx" id="tx"></div>
+</section>
+
+<section class="card">
+  <details id="settingsBox">
+    <summary>Symbol and timing settings</summary>
+    <p class="hint">Each value here is an analytic decision, not a fact about the notation. Edit <code id="spath">settings.toml</code> and render again; the server reads it afresh every time.</p>
+    <pre class="settings" id="settings">Loading…</pre>
+  </details>
+</section>
+</main>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const COLOURS = ["#c8371e","#1f5fa8","#2e7d32","#8e44ad","#b8860b","#00838f"];
+const SAMPLE = `01 A:  So did you (.) did you ring them?
+02     (0.7)
+03 B:  We:ll I ↑tried to.=
+04 A:  =Oh no.
+05 B:  .hhh They put me on ho:ld for [forty mi]nutes.
+06 A:                                [ No::.  ]
+07 B:  >An' then it cut off.<
+08     (0.4)
+09 A:  °Oh that's awful.°
+10 B:  I kno(h)w. hh
+11     (1.2)
+12 A:  WHAT DID YOU- what did you do then?
+13 B:  Rang ba:ck.`;
+
+let doc = null, docInfo = null, result = null, takes = {}, chosenFile = null, busy = false;
+let VOICE_LIST = [], voices = {};
+const savedVoices = () => { try { return JSON.parse(localStorage.getItem("jeffersonic-voices") || "{}"); } catch (e) { return {}; } };
+const okVoice = v => /^[A-Za-z0-9]{10,40}$/.test(v || "");
+const saveVoices = () => { try { localStorage.setItem("jeffersonic-voices", JSON.stringify({ ...savedVoices(), ...voices })); } catch (e) {} };
+const esc = s => String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+const showErr = (el, msg) => { $(el).textContent = msg || ""; $(el).classList.toggle("on", !!msg); };
+
+async function api(url, opts) {
+  const r = await fetch(url, opts);
+  let body = null;
+  try { body = await r.json(); } catch (e) {}
+  if (!r.ok) throw new Error((body && body.detail && (typeof body.detail === "string" ? body.detail : JSON.stringify(body.detail))) || `The server said ${r.status}.`);
+  return body;
+}
+
+// ---------- input
+$("file").addEventListener("change", e => pickFile(e.target.files[0]));
+const drop = $("drop");
+drop.addEventListener("dragover", e => { e.preventDefault(); drop.classList.add("over"); });
+drop.addEventListener("dragleave", () => drop.classList.remove("over"));
+drop.addEventListener("drop", e => { e.preventDefault(); drop.classList.remove("over"); if (e.dataTransfer.files[0]) pickFile(e.dataTransfer.files[0]); });
+function pickFile(f) {
+  chosenFile = f || null;
+  $("fname").textContent = f ? ` ${f.name}` : " or drop it here";
+  if (f) { $("paste").value = ""; check(); }
+}
+$("paste").addEventListener("input", () => { if (chosenFile) pickFile(null); });
+$("sample").addEventListener("click", () => { pickFile(null); $("paste").value = SAMPLE; check(); });
+
+// Keep underlining when pasting from Word, Google Docs or a web page: each
+// underlined character is followed by a combining low line (U+0332).
+$("paste").addEventListener("paste", e => {
+  const html = e.clipboardData && e.clipboardData.getData("text/html");
+  if (!html) return;
+  const d = new DOMParser().parseFromString(html, "text/html");
+  d.querySelectorAll("script,style,img,iframe,object,embed,link,meta,svg,video,audio").forEach(n => n.remove());
+  let any = false;
+  const isUl = el => { for (; el && el !== d.body; el = el.parentElement) { if (el.tagName === "U" || el.tagName === "INS") return true; const s = (el.getAttribute("style") || "").toLowerCase(); if (/text-decoration[^;]*underline|text-underline\s*:\s*(?!none)/.test(s)) return true; } return false; };
+  const walker = d.createTreeWalker(d.body, NodeFilter.SHOW_TEXT);
+  const nodes = []; while (walker.nextNode()) nodes.push(walker.currentNode);
+  for (const t of nodes) if (isUl(t.parentElement)) { any = true; t.nodeValue = t.nodeValue.replace(/([^\s])/g, "$1\u0332"); }
+  if (!any) return;   // nothing underlined: let the browser paste plain text
+  e.preventDefault();
+  for (const el of d.body.querySelectorAll("*")) for (const a of [...el.attributes]) if (a.name !== "style") el.removeAttribute(a.name);
+  const box = document.createElement("div");
+  box.style.cssText = "position:absolute;left:-99999px;top:0;white-space:pre-wrap;font-family:monospace";
+  box.append(...d.body.childNodes);
+  document.body.append(box);
+  const text = box.innerText.replace(/\u00a0/g, " ").replace(/\n\n/g, "\n");
+  box.remove();
+  const ta = $("paste");
+  ta.setRangeText(text, ta.selectionStart, ta.selectionEnd, "end");
+});
+
+$("check").addEventListener("click", check);
+async function check() {
+  showErr("err1"); showErr("err2");
+  const fd = new FormData();
+  if (chosenFile) fd.append("file", chosenFile); else fd.append("text", $("paste").value);
+  $("check").disabled = true;
+  try {
+    const r = await api("/api/transcript", { method: "POST", body: fd });
+    doc = r.doc; docInfo = r; result = null;
+    const keep = {}; for (const l of r.takeable) if (takes[l]) keep[l] = takes[l]; takes = keep;
+    $("player").classList.remove("on"); $("au").removeAttribute("src");
+    $("renderCard").hidden = false; $("txCard").hidden = false;
+    const saved = savedVoices();
+    voices = {}; for (const sp of r.speakers) voices[sp] = okVoice(saved[sp]) ? saved[sp] : r.default_voices[sp];
+    drawVoices();
+    drawTranscript();
+    $("status").textContent = `${r.lines.length} lines, ${r.speakers.length} speakers. Choose voices and render.`;
+  } catch (e) { showErr("err1", e.message); }
+  finally { $("check").disabled = false; }
+}
+
+// ---------- transcript view
+function lineHtml(l) {
+  let out = "", pos = 0;
+  for (const [a,b] of l.underline) { out += esc(l.text.slice(pos, a)) + "<u>" + esc(l.text.slice(a, b)) + "</u>"; pos = b; }
+  return out + esc(l.text.slice(pos));
+}
+function warningsByLine() {
+  const m = {}, add = (w, src) => { const k = w.line == null ? "none" : w.line; (m[k] = m[k] || []).push(w.message); };
+  const parserW = result ? result.parser_warnings : docInfo.warnings;
+  parserW.forEach(w => add(w));
+  if (result) result.warnings.forEach(w => add(w));
+  return m;
+}
+function drawTranscript() {
+  const wb = warningsByLine();
+  const total = Object.values(wb).reduce((n, a) => n + a.length, 0);
+  const engine = result ? result.engine : selectedEngine();
+  const canTake = !!result && result.engine !== "fake";
+  const takeable = new Set(docInfo.takeable);
+  const sp = speakerColours();
+  $("summary").className = "summary" + (total ? "" : " ok");
+  $("summary").innerHTML = total
+    ? `<b>${total} thing${total === 1 ? "" : "s"} to check</b> on ${Object.keys(wb).length} line${Object.keys(wb).length === 1 ? "" : "s"}${result ? "" : " (render to see what the voice engine reports too)"}. Click a yellow count to read them. Nothing is dropped without a note here.`
+    : (result ? "Everything read out was rendered." : "The parser read every mark. Render to see what the voice engine reports.");
+  const nSkip = (docInfo.skipped || []).length;
+  if (nSkip) $("summary").innerHTML += ` ${nSkip} line${nSkip === 1 ? " has" : "s have"} no line number, so ${nSkip === 1 ? "it is" : "they are"} not read out (marked below).`;
+  if (wb.none) $("summary").innerHTML += `<ul class="loose">${wb.none.map(m => `<li>${esc(m)}</li>`).join("")}</ul>`;
+  $("takeHint").hidden = !canTake;
+  $("tx").innerHTML = docInfo.lines.map(l => {
+    if (l.unread) return `<div class="line unread" data-l=""><span class="t">${lineHtml(l)}</span><span class="why">${l.unread === "title" ? "title, not read out" : "no line number, not read out"}</span></div>`;
+    const ws = wb[l.number] || [];
+    const t = takes[l.number] || 1;
+    const takeCtl = canTake && takeable.has(l.number)
+      ? `<span class="take">${t > 1 ? `<button class="ghost" data-act="prev" aria-label="Previous take of line ${l.number}">‹</button>` : ""}take ${t}<button class="ghost" data-act="next" title="Send this line to the voice engine again">New take</button></span>`
+      : "<span></span>";
+    const badge = ws.length ? `<button class="badge" data-act="w" aria-label="${ws.length} notes on line ${l.number}">${ws.length}</button>` : "";
+    return `<div class="line" data-l="${l.number}"><div class="row-flex" style="gap:8px;flex-wrap:nowrap"><span class="t" tabindex="0">${lineHtml(l)}</span>${badge}</div>${takeCtl}`
+      + (ws.length ? `<div class="w">${ws.map(esc).join("<br>")}</div>` : "") + `</div>`;
+  }).join("");
+}
+$("tx").addEventListener("click", e => {
+  const row = e.target.closest(".line"); if (!row || !row.dataset.l) return;
+  const n = +row.dataset.l, act = e.target.dataset.act;
+  if (act === "w") { row.classList.toggle("show-w"); return; }
+  if (act === "next" || act === "prev") { newTake(n, act === "next" ? 1 : -1); return; }
+  if (e.target.closest(".t")) jumpToLine(n);
+});
+$("tx").addEventListener("keydown", e => {
+  if ((e.key === "Enter" || e.key === " ") && e.target.classList.contains("t")) { e.preventDefault(); jumpToLine(+e.target.closest(".line").dataset.l); }
+});
+
+// ---------- rendering
+const selectedEngine = () => document.querySelector("input[name=engine]:checked").value;
+document.querySelectorAll("input[name=engine]").forEach(r => r.addEventListener("change", () => {
+  $("consentWrap").classList.toggle("on", selectedEngine() !== "fake");
+  drawVoices();
+}));
+
+// ---------- voices
+function drawVoices() {
+  const on = selectedEngine() !== "fake" && !!docInfo;
+  $("voices").classList.toggle("on", on);
+  if (!on) return;
+  const known = new Set(VOICE_LIST.map(v => v.id));
+  const count = {}; for (const sp of docInfo.speakers) count[voices[sp]] = (count[voices[sp]] || 0) + 1;
+  $("voiceRows").innerHTML = docInfo.speakers.map((sp, i) => {
+    const v = voices[sp] || "", other = v && !known.has(v);
+    const opts = VOICE_LIST.map(o => `<option value="${o.id}"${o.id === v ? " selected" : ""}>${esc(o.name)} (${esc(o.description)})</option>`).join("")
+      + `<option value="other"${other ? " selected" : ""}>Another voice id…</option>`;
+    return `<div class="vrow" data-i="${i}"><label class="who" for="v${i}">${esc(sp)}</label><select id="v${i}" data-act="pick">${opts}</select>`
+      + `<input data-act="id" placeholder="paste a voice id" value="${other ? esc(v) : ""}"${other ? "" : " hidden"} aria-label="Voice id for ${esc(sp)}">`
+      + `<button class="ghost" data-act="hear">Hear</button>`
+      + (count[v] > 1 ? `<span class="same">same voice as another speaker</span>` : "") + `</div>`;
+  }).join("");
+}
+$("voiceRows").addEventListener("change", e => {
+  const row = e.target.closest(".vrow"); if (!row) return;
+  const sp = docInfo.speakers[+row.dataset.i];
+  if (e.target.dataset.act === "pick") {
+    if (e.target.value === "other") { row.querySelector("input").hidden = false; row.querySelector("input").focus(); return; }
+    voices[sp] = e.target.value;
+  } else if (e.target.dataset.act === "id") {
+    const v = e.target.value.trim();
+    if (!okVoice(v)) { showErr("err2", `"${v}" is not an ElevenLabs voice id: it should be 10 to 40 letters and digits, as shown in ElevenLabs' voice library.`); return; }
+    voices[sp] = v;
+  }
+  showErr("err2"); saveVoices(); drawVoices();
+});
+let previewAudio = null;
+$("voiceRows").addEventListener("click", async e => {
+  if (e.target.dataset.act !== "hear") return;
+  const sp = docInfo.speakers[+e.target.closest(".vrow").dataset.i], v = voices[sp];
+  showErr("err2");
+  if (!v) { showErr("err2", `Choose a voice for ${sp} first.`); return; }
+  e.target.disabled = true; e.target.textContent = "Loading…";
+  try {
+    const r = await fetch(`/api/preview/${encodeURIComponent(v)}`);
+    if (!r.ok) { let m = `The server said ${r.status}.`; try { m = (await r.json()).detail; } catch (x) {} throw new Error(m); }
+    if (previewAudio) previewAudio.pause();
+    previewAudio = new Audio(URL.createObjectURL(await r.blob()));
+    au.pause(); await previewAudio.play();
+  } catch (x) { showErr("err2", x.message); }
+  finally { e.target.disabled = false; e.target.textContent = "Hear"; }
+});
+$("render").addEventListener("click", () => doRender());
+
+async function doRender(focusLine) {
+  if (!doc || busy) return;
+  showErr("err2");
+  const engine = selectedEngine();
+  if (engine !== "fake" && !$("consent").checked) { showErr("err2", "Tick the box to confirm this transcript may be sent to ElevenLabs."); return; }
+  busy = true; $("render").disabled = true;
+  if (focusLine != null) document.querySelector(`.line[data-l="${focusLine}"]`)?.classList.add("busy");
+  $("status").textContent = engine === "fake" ? "Rendering test tones…"
+    : (focusLine != null ? `Asking ElevenLabs for take ${takes[focusLine] || 1} of line ${focusLine}…` : "Rendering with ElevenLabs. New lines take a few seconds each; lines heard before come from the cache…");
+  try {
+    const r = await api("/api/render", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ doc, engine, hosted_ok: $("consent").checked, takes, voices: engine === "fake" ? {} : voices }) });
+    result = r;
+    const cost = r.engine === "fake" ? "" : (r.requests ? ` ${r.requests} new request${r.requests === 1 ? "" : "s"} to ElevenLabs, about ${r.credits} credits.` : " Nothing new was sent to ElevenLabs.");
+    $("status").textContent = `${r.length.toFixed(1)} s of dialogue, rendered in ${r.seconds} s.${cost}`;
+    drawTranscript(); drawPlayer();
+    const au = $("au");
+    au.src = r.audio; $("dl").href = r.audio;
+    if (focusLine != null) {
+      const s = r.spans[focusLine];
+      au.addEventListener("loadedmetadata", () => { if (s) go(Math.max(0, s[0] - 0.8)); }, { once: true });
+    }
+  } catch (e) {
+    showErr("err2", e.message); $("status").textContent = "";
+    drawTranscript();
+  } finally { busy = false; $("render").disabled = false; }
+}
+function newTake(n, step) {
+  if (busy) return;
+  takes[n] = Math.max(1, (takes[n] || 1) + step);
+  if (takes[n] === 1) delete takes[n];
+  doRender(n);
+}
+
+// ---------- player
+function speakerColours() {
+  const m = {}; (docInfo ? docInfo.speakers : []).forEach((s, i) => m[s] = COLOURS[i % COLOURS.length]); return m;
+}
+let LEN = 1;
+function drawPlayer() {
+  const r = result, cols = speakerColours();
+  LEN = Math.max(r.length, 0.1);
+  const pct = t => (t / LEN * 100) + "%";
+  const lanes = $("lanes");
+  lanes.querySelectorAll(".lane").forEach(n => n.remove());
+  const speakers = r.speakers.length ? r.speakers : docInfo.speakers;
+  for (const sp of speakers) {
+    const lane = document.createElement("div");
+    lane.className = "lane";
+    lane.innerHTML = `<span class="lbl">${esc(sp)}</span>` + r.events.filter(e => e.speaker === sp && e.kind !== "pause" && e.end > e.start)
+      .map(e => `<div class="blk ${e.kind}" title="line ${e.line}: ${esc(e.text || e.kind)}" style="left:${pct(e.start)};width:${pct(e.end - e.start)};background:${cols[sp] || "#777"}"></div>`).join("");
+    lanes.insertBefore(lane, $("head"));
+  }
+  const step = LEN > 120 ? 30 : LEN > 40 ? 10 : 5, ticks = [];
+  for (let t = 0; t < LEN - step * 0.4; t += step) ticks.push(t);
+  ticks.push(+LEN.toFixed(1));
+  $("ticks").innerHTML = ticks.map(t => `<span>${t} s</span>`).join("");
+  $("player").classList.add("on");
+  $("play").textContent = "Play";
+  draw();
+}
+const au = $("au");
+function draw() {
+  const t = au.currentTime || 0;
+  $("head").style.left = (Math.min(t, LEN) / LEN * 100) + "%";
+  $("clock").textContent = t.toFixed(1) + " s";
+  if (result) {
+    let first = null;
+    for (const row of $("tx").children) {
+      const s = result.spans[row.dataset.l];
+      const on = !!s && t >= s[0] && t < s[1] && (t > 0 || !au.paused);
+      if (on && !row.classList.contains("on") && !first) first = row;
+      row.classList.toggle("on", on);
+    }
+    if (first && !au.paused) {
+      const b = first.getBoundingClientRect();
+      if (b.top < 0 || b.bottom > innerHeight) first.scrollIntoView({ block: "center", behavior: "smooth" });
+    }
+  }
+  if (!au.paused) requestAnimationFrame(draw);
+}
+async function go(t) {
+  if (t != null) au.currentTime = Math.max(0, t);
+  try { await au.play(); } catch (e) {}
+  draw();
+}
+function jumpToLine(n) {
+  if (!result) return;
+  const s = result.spans[n];
+  if (s) go(Math.max(0, s[0] - 0.05));
+}
+$("play").addEventListener("click", () => au.paused ? go() : au.pause());
+au.addEventListener("play", () => { $("play").textContent = "Pause"; draw(); });
+au.addEventListener("pause", () => { $("play").textContent = "Play"; draw(); });
+au.addEventListener("ended", () => { $("play").textContent = "Play again"; });
+au.addEventListener("seeked", draw);
+$("lanes").addEventListener("click", e => {
+  const b = e.currentTarget.getBoundingClientRect();
+  go((e.clientX - b.left) / b.width * LEN);
+});
+
+// ---------- settings
+api("/api/settings").then(s => {
+  $("settings").textContent = s.text;
+  VOICE_LIST = s.voices || []; drawVoices();
+  $("spath").textContent = s.path;
+  if (!s.elevenlabs_key) {
+    const el = document.querySelector("input[value=elevenlabs]");
+    el.disabled = true;
+    el.parentElement.append(" (no API key found: set ELEVENLABS_API_KEY or add it to .env)");
+  }
+}).catch(() => { $("settings").textContent = "Could not load the settings."; });
+}
+</script>
+</body>
+</html>

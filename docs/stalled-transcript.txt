@@ -1,0 +1,32 @@
+Example 1
+
+01          ((phone rings - once, possibly more than once))
+02  Mar:     Hello?
+03  Don:     'lo Marcia,=
+04  Mar:     Yea[h       ]
+05  Don:       =[('t's) D]onny.
+06  Mar:     Hi Donny.
+07  Don:     Guess what. hh
+08  Mar:     What.
+09  Don:     .hh My car is stalled.
+10          (0.2)
+11          'n I'm up here in the Glen
+12  Mar:     Oh.
+13          (0.4)
+14  Don:     .hhh
+15  Don:     And .hh
+16          (0.2)
+17  Don:     I don' know if it's possible, but (0.2) see
+18           I have to open up the bank. hh
+19          (0.2)
+20  Don:     at uh (.) in Brentwood? hh=
+21  Mar:     Yeah- en I know you wan- (.) en I wou (.) en I
+22          would, but- except I've gotta leave in about five
+23          min(h)utes. [(hheh)]
+24  Don:                 [Okay t]hen I gotta call somebody else. right
+25          away.
+26          (.)
+27  Don:     Okay?=
+28  Mar:     =Okay [#Don# ]
+29  Don:           [Thanks] a lot.=Bye-.
+30  Mar:     Bye:.
